@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady – turn a vague project request into an honest draft brief</title>
+  <meta name="claude:search" content="A web tool for freelancers: paste a client's project request and get a review that labels each point Confirmed, Unclear or Missing with exact quotes. It drafts an editable project brief, a deliverables checklist and a ranked list of client questions to copy. Light two-pane layout with highlighted original text; also called a requirements clarifier or scope checker.">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Paste a client's project request. BriefReady separates confirmed requirements from unclear wording and missing decisions, quotes the original, and drafts an editable brief, checklist and client questions.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232F5BEA'/%3E%3Cpath d='M9 17l5 5 9-12' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">✓</span>
+      <div>
+        <h1>BriefReady</h1>
+        <p class="tagline">Turn a vague project request into a draft brief that is honest about what it doesn't know.</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" title="All analysis happens in this browser tab. Nothing is sent to a server or stored.">🔒 Runs in your browser · nothing is uploaded</span>
+      <button type="button" class="link-btn" id="how-btn" aria-expanded="false" aria-controls="how">How it works</button>
+    </div>
+  </header>
+
+  <section id="how" class="how" hidden>
+    <ol>
+      <li><b>Paste</b> one project request from chat or email.</li>
+      <li><b>Review</b> every point, labelled <span class="lbl confirmed">✓ Confirmed</span> <span class="lbl unclear">? Unclear</span> or <span class="lbl missing">✗ Missing</span>. Confirmed and Unclear points quote the client's exact words — click one to see it highlighted in the request.</li>
+      <li><b>Edit</b> the draft brief and checklist. They are filled <i>only</i> from confirmed points; everything else says “To be confirmed”.</li>
+      <li><b>Copy</b> the brief and a short, ranked list of questions to send to the client.</li>
+    </ol>
+    <p class="muted">BriefReady never invents a requirement: a point can only be marked Confirmed if its quote matches the original text exactly. It is a draft for you to check, not a contract.</p>
+  </section>
+
+  <main class="layout">
+    <section class="pane left" aria-labelledby="req-h">
+      <div class="pane-head">
+        <h2 id="req-h"><span class="step">1</span> Client request</h2>
+        <button type="button" class="btn ghost small" id="edit-btn" hidden>✎ Edit request</button>
+      </div>
+
+      <div id="input-view">
+        <label for="request" class="sr-only">Paste the client's project request</label>
+        <textarea id="request" spellcheck="false" placeholder="Paste the client's message here, exactly as you received it.&#10;&#10;For example: “Build a modern website quickly”"></textarea>
+        <div class="row between">
+          <span class="muted small" id="counter">0 / 5,000 characters</span>
+          <span class="muted small kbd-hint">Ctrl + Enter to analyse</span>
+        </div>
+        <div class="row gap">
+          <button type="button" class="btn primary" id="analyse-btn">Analyse request</button>
+          <button type="button" class="btn ghost" id="clear-btn">Clear all</button>
+        </div>
+        <div class="examples">
+          <span class="muted small">Try an example:</span>
+          <div class="row wrap gap-s" id="examples"></div>
+        </div>
+      </div>
+
+      <div id="original-view" hidden>
+        <p class="muted small">Original wording, unchanged. Highlights link to the review — click one.</p>
+        <div id="original" class="original" aria-label="Original request with highlighted phrases"></div>
+        <div class="legend small">
+          <span><span class="swatch confirmed"></span>Confirmed</span>
+          <span><span class="swatch unclear"></span>Unclear</span>
+          <span><span class="swatch term"></span>Vague word</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane right" id="results" aria-labelledby="res-h" tabindex="-1">
+      <div class="pane-head">
+        <h2 id="res-h"><span class="step">2</span> Review and draft brief</h2>
+      </div>
+
+      <div id="empty" class="empty">
+        <p class="big">Paste a request and press <b>Analyse request</b>.</p>
+        <p class="muted">You'll get:</p>
+        <ul class="muted">
+          <li>every point labelled Confirmed, Unclear or Missing, with the client's exact words quoted</li>
+          <li>vague words such as “modern”, “simple” or “ASAP” flagged</li>
+          <li>an editable brief and deliverables checklist built only from confirmed points</li>
+          <li>a short, prioritised list of questions to send to the client</li>
+        </ul>
+      </div>
+
+      <div id="output" hidden>
+        <div class="readiness-row" id="readiness"></div>
+        <div class="summary" id="summary" aria-live="polite"></div>
+        <div class="tabs" role="tablist" aria-label="Results">
+          <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true">Review</button>
+          <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="false" tabindex="-1">Brief</button>
+          <button role="tab" id="tab-checklist" aria-controls="panel-checklist" aria-selected="false" tabindex="-1">Checklist</button>
+          <button role="tab" id="tab-questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions</button>
+        </div>
+
+        <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" class="panel"></div>
+        <div role="tabpanel" id="panel-brief" aria-labelledby="tab-brief" class="panel" hidden></div>
+        <div role="tabpanel" id="panel-checklist" aria-labelledby="tab-checklist" class="panel" hidden></div>
+        <div role="tabpanel" id="panel-questions" aria-labelledby="tab-questions" class="panel" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>BriefReady · built for the TryHackingMe Hackathon, Round 2 · Draft output — always review before sending to a client.</p>
+    <p class="muted">No account, no tracking, no server: your text stays in this tab and disappears when you close it.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">BriefReady needs JavaScript to analyse requests.</p></noscript>
+</body>
+</html>
